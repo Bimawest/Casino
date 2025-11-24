@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Slot Machine Mahjong - Multiplier di Seluruh Payline</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/bootstrap@5.2.3/dist/css/bootstrap-reboot.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=refresh"
+    />
+    <style>
+      /* --- CSS UTAMA --- */
+      body {
+        max-width: 100%;
+        height: 100vh;
+        padding: 0;
+        margin: 0;
+        background-color: #000000;
+        background-size: cover;
+        display: flex;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+        font-family: sans-serif;
+        /* Ganti jalur ini jika diperlukan */
+        background-image: url("assets/bg.jpg");
+      }
+
+      #slot {
+        border: 10px solid gold;
+        border-radius: 10px;
+        background-color: #333;
+        box-shadow: 0 0 20px gold;
+        margin: 10px;
+        width: 100%;
+        height: 58vh;
+        position: relative;
+      }
+
+      #jackpot {
+        /* Digunakan untuk Free Spin counter */
+        color: #d5ad6d;
+        font-size: 40px;
+        text-align: center;
+        padding: 10px;
+        text-shadow: 2px 2px 4px #000;
+        z-index: 1000;
+      }
+
+      /* --- ANIMASI KEDIPAN PESAN JACKPOT --- */
+      @keyframes jackpot-flash {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+          text-shadow: 0 0 10px lime;
+        }
+        50% {
+          opacity: 0.2;
+          transform: scale(1.05);
+          text-shadow: none;
+        }
+      }
+
+      #jackpot.win-flash {
+        animation: jackpot-flash 0.5s infinite alternate;
+      }
+      /* ---------------------------------------------------------------- */
+
+      /* --- ANIMASI KEDIPAN IKON KEMENANGAN --- */
+      @keyframes icon-flash {
+        0% {
+          filter: brightness(1);
+          transform: scale(1);
+          box-shadow: 0 0 5px lime;
+        }
+        50% {
+          filter: brightness(2);
+          transform: scale(1.05);
+          box-shadow: 0 0 15px lime;
+        }
+        100% {
+          filter: brightness(1);
+          transform: scale(1);
+          box-shadow: 0 0 5px lime;
+        }
+      }
+
+      .icon-win-flash {
+        animation: icon-flash 0.3s infinite alternate;
+        border: 3px solid lime;
+        border-radius: 5px;
+        box-sizing: border-box;
+      }
+      /* ---------------------------------------- */
+
+      #reels {
+        display: flex;
+        width: 100%;
+        height: calc((3 / 5) * 58vh);
+        max-height: calc(90vh - 50px - 40px - 20px);
+        max-width: calc((5 / 3) * (90vh - 50px - 40px - 20px));
+        margin: 0 auto;
+        border-top: 5px solid #666;
+        border-bottom: 5px solid #666;
+      }
+
+      .reel {
+        overflow: hidden;
+        width: 20%;
+        height: 100%;
+        gap: 5px;
+        position: relative;
+        border-left: 1px solid #666;
+        border-right: 1px solid #666;
+      }
+      .reel:first-child {
+        border-left: none;
+      }
+      .reel:last-child {
+        border-right: none;
+      }
+
+      .reel > .icons {
+        position: relative;
+        top: 0;
+        left: 0;
+      }
+
+      .reel > .icons > img {
+        width: calc(100% + 6px);
+        margin: -3px 0 0 -3px;
+        height: auto;
+        transform: translate3d(0, 0, 0);
+      }
+
+      #controls {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+
+        width: 100%;
+        max-width: 800px;
+        background-color: rgba(0, 0, 0, 0.5);
+        height: 60px;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        padding: 0 10px;
+        border-top: 5px solid gold;
+        box-sizing: border-box;
+        z-index: 1000;
+      }
+
+      #controls button {
+        padding: 5px 10px;
+        font-size: 10px;
+        font-weight: bold;
+        background-color: #333;
+        color: white;
+        border: 2px solid #666;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        margin: 0 5px;
+      }
+      #controls button:hover:not(:disabled) {
+        background-color: #555;
+      }
+      
+      /* Display bet di controls lama, sekarang tidak digunakan */
+      #bet-display-old { 
+        display: none; 
+      }
+
+      #controls label {
+        display: flex;
+        align-items: center;
+        margin: 0 10px;
+        cursor: pointer;
+        font-size: 10px;
+      }
+
+      #controls label input {
+        margin-right: 5px;
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+      }
+
+      #spin-button-wrapper {
+        position: fixed;
+        left: 50%;
+        bottom: 100px;
+        transform: translateX(-50%);
+        z-index: 1001;
+        display: flex; /* Menggunakan flexbox untuk tata letak elemen di dalamnya */
+        align-items: center;
+        justify-content: center; /* MEMASTIKAN ELEMEN DI TENGAH HORIZONTAL */
+        gap: 10px; /* Jarak antar elemen di dalam wrapper */
+      }
+      
+      /* Wadah baru untuk Saldo dan Bet */
+      #credit-bet-display {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start; /* Saldo dan Bet rata kanan */
+          font-size: 14px;
+          color: white;
+          width: 150px;
+          text-align: right;
+          line-height: 1.2;
+          margin: 0;
+      }
+      
+      #credit-display {
+          color: gold;
+          font-weight: bold;
+          font-size: 16px;
+      }
+      
+      #total-bet-display {
+          font-size: 12px;
+      }
+
+      /* Wadah untuk tombol Tambah Saldo */
+      #add-credit-wrapper {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+      }
+      
+      #add-credit-button {
+          padding: 5px 10px;
+          font-size: 10px;
+          font-weight: bold;
+          background-color: limegreen;
+          color: white;
+          border: 2px solid green;
+          border-radius: 5px;
+          cursor: pointer;
+          transition: background-color 0.2s;
+          margin: 0;
+      }
+      #add-credit-button:hover {
+          background-color: darkgreen;
+      }
+
+      @keyframes spin-animation {
+        from {
+          transform: translateX(-20px) rotate(0deg);
+        }
+        to {
+          transform: translateX(-20px) rotate(360deg);
+        }
+      }
+
+      #spin {
+        padding: 10px 10px;
+        font-size: 2.5em;
+        font-weight: bold;
+        background-color: transparent;
+        color: white;
+        border: 5px solid white;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: background-color 0.2s, transform 0.1s;
+        box-shadow: 0 0 15px darkgrey, 0 0 5px white inset;
+        transform: translateY(20px);
+        transform: translateX(-20px);
+        display: block;
+        margin: 0;
+      }
+
+      #spin.is-spinning {
+        animation: spin-animation 1s linear infinite;
+      }
+
+      #spin:disabled {
+        background-color: #666;
+        cursor: not-allowed;
+      }
+
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 48;
+      }
+
+      #slot.inverted .reel {
+        transform: scaleY(-1);
+      }
+
+      #slot.inverted .reel > .icons > img {
+        transform: scaleY(-1);
+      }
+
+      #music-controls button {
+        background: none;
+        border: 1px solid white;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 10px;
+      }
+      
+      #win-overlay {
+        position: absolute;
+        top: 50%; 
+        left: 50%; 
+        transform: translate(-50%, -50%); 
+        width: 80%;
+        max-width: 800px;
+        z-index: 500;
+        font-size: 1rem;
+        font-weight: bold;
+        color: yellow; 
+        text-align: center;
+        background-color: rgba(0, 0, 0, 0.6);
+        padding: 15px; 
+        border-radius: 10px;
+        border: 3px solid gold;
+        box-shadow: 0 0 20px lime;
+        
+        transition: opacity 0.3s ease-in-out;
+        opacity: 0;
+        display: none; 
+      }
+      
+      #win-overlay button {
+          margin-top: 10px;
+          padding: 5px 15px;
+          font-size: 10px;
+          font-weight: bold;
+          background-color: #d5ad6d;
+          color: black;
+          border: 1px solid #333;
+          border-radius: 3px;
+          cursor: pointer;
+          transition: background-color 0.2s;
+          display: block; 
+          width: 100px; 
+          margin-left: auto;
+          margin-right: auto;
+      }
+      #win-overlay button:hover {
+          background-color: gold;
+      }
+
+      @media only screen and (max-width: 1200px) {
+        body {
+          background-image: url("assets/bg_small.jpg");
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="slot">
+      <div id="jackpot"><span id="jp">10.000</span></div>
+      <div id="reels">
+        <div class="reel"></div>
+        <div class="reel"></div>
+        <div class="reel"></div>
+        <div class="reel"></div>
+        <div class="reel"></div>
+      </div>
+      <div id="win-overlay">
+        <div id="win-message"></div>
+        <button id="ok-button">OK</button> 
+      </div>
+    </div>
+
+    <div id="spin-button-wrapper">
+
+      <div id="credit-bet-display">
+          <span id="credit-display"></span>
+          <span id="total-bet-display"></span>
+      </div>
+
+      <span class="material-symbols-outlined" id="spin">refresh</span>
+      
+      <div id="add-credit-wrapper">
+          <button id="add-credit-button">+ Saldo (1K)</button>
+      </div>
+      
+    </div>
+
+    <div id="controls">
+      <div id="music-controls">
+        <button id="mute-button">🔇 Mute</button>
+      </div>
+      <label id="autoplay-label">
+        <input type="checkbox" name="autoplay" id="autoplay" />
+        Autoplay
+      </label>
+      <div id="bet-display-old"></div>
+    </div>
+
+    <audio id="background-music" loop>
+      <source src="assets/bgm.mp3" type="audio/mp3" />
+      <source src="assets/bgm.ogg" type="audio/ogg" />
+      Browser Anda tidak mendukung elemen audio.
+    </audio>
+
+    <script>
+      /* --- JAVASCRIPT --- */
+      
+      console.log("Slot Machine Mahjong - Versi Multiplier");
+      
+      // ** 1. Symbol Class **
+      const Symbol = (function () {
+        const cache = {};
+
+        const SYMBOL_NAMES = [
+          "mahjong_bambu_2", "mahjong_bambu_4", "mahjong_bambu_5", "mahjong_bambu_9",
+          "mahjong_lingkaran_1", "mahjong_lingkaran_2", "mahjong_lingkaran_6", "mahjong_lingkaran_9",
+          "mahjong_karakter_1", "mahjong_karakter_5", "mahjong_karakter_9",
+          "mahjong_karakter_tengah_merah",
+          "mahjong_naga_merah", // WILD / MULTIPLIER (HANYA PENGGANDA)
+          "mahjong_naga_hijau", // Simbol Biasa
+          "mahjong_angin_timur",
+          "scatter", 
+        ];
+        
+        class Symbol {
+          constructor(name = Symbol.random()) {
+            this.name = name;
+            // Menggunakan cache untuk menghindari pembuatan ulang elemen Gambar
+            if (cache[name]) {
+              this.element = cache[name].cloneNode();
+            } else {
+              this.element = new Image();
+              this.element.src = `assets/symbols/${name}.png`; 
+              cache[name] = this.element;
+              // console.log(`Memuat simbol: ${name}`);
+            }
+          }
+          static get symbols() { return SYMBOL_NAMES; }
+          static random() {
+            // Memilih simbol secara acak
+            return this.symbols[
+              Math.floor(Math.random() * this.symbols.length)
+            ];
+          }
+          static preload() {
+            // Memuat awal semua simbol
+            console.log("Preload simbol...");
+            Symbol.symbols.forEach((symbol) => new Symbol(symbol));
+          }
+        }
+        return Symbol;
+      })();
+
+      // ** 2. Reel Class **
+      const Reel = (function (Symbol) {
+        class Reel {
+          constructor(reelContainer, idx, initialSymbols) {
+            this.reelContainer = reelContainer;
+            this.idx = idx; // Indeks gulungan (0 hingga 4)
+
+            this.symbolContainer = document.createElement("div");
+            this.symbolContainer.classList.add("icons");
+            this.reelContainer.appendChild(this.symbolContainer);
+            this.symbolContainer.style.transition = "top 0s";
+
+            // Menambahkan simbol awal
+            initialSymbols.forEach((symbolName) =>
+              this.symbolContainer.appendChild(new Symbol(symbolName).element)
+            );
+          }
+
+          // Faktor kecepatan/durasi spin berdasarkan indeks gulungan
+          get factor() {
+            return 1 + Math.pow(this.idx / 2, 2);
+          }
+
+          renderSymbols(nextSymbols) {
+            // Menyiapkan simbol untuk animasi spin, termasuk 3 simbol hasil akhir
+            const fragment = document.createDocumentFragment();
+            const totalSpinSymbols = Math.floor(this.factor) * 10;
+            // console.log(`Reel ${this.idx}: totalSpinSymbols = ${totalSpinSymbols}`);
+
+            for (let i = 0; i < totalSpinSymbols + 3; i++) {
+              let symbolName;
+              if (i >= totalSpinSymbols) {
+                // 3 simbol terakhir adalah hasil spin
+                symbolName = nextSymbols[i - totalSpinSymbols];
+              } else {
+                // Simbol acak untuk animasi
+                symbolName = Symbol.random();
+              }
+              const icon = new Symbol(symbolName);
+              fragment.appendChild(icon.element);
+            }
+
+            this.symbolContainer.appendChild(fragment);
+            this.symbolContainer.style.top = "0px";
+          }
+
+          spin() {
+            // Logika animasi spin
+            const symbolHeight = this.reelContainer.clientHeight / 3;
+            const totalSpinSymbols = Math.floor(this.factor) * 10;
+            const targetOffset = totalSpinSymbols * symbolHeight * -1;
+            const duration = this.factor * 1000;
+
+            // console.log(`Reel ${this.idx}: targetOffset = ${targetOffset}`);
+
+            return new Promise((resolve) => {
+              this.symbolContainer.style.transition = `top ${duration}ms cubic-bezier(0.5, 0, 0.7, 0.9)`;
+
+              window.requestAnimationFrame(() => {
+                this.symbolContainer.style.top = `${targetOffset}px`;
+              });
+
+              setTimeout(() => {
+                // Reset posisi dan hapus simbol animasi
+                this.symbolContainer.style.transition = "top 0s";
+
+                const max = this.symbolContainer.children.length - 3;
+                for (let i = 0; i < max; i++) {
+                  this.symbolContainer.firstChild.remove();
+                }
+
+                this.symbolContainer.style.top = "0px";
+                resolve();
+              }, duration);
+            });
+          }
+        }
+        return Reel;
+      })(Symbol);
+
+
+      // ** 3. Slot Class **
+      const PAYTABLE = {
+        "mahjong_naga_merah": [0, 0, 0], // WILD/MULTIPLIER - TIDAK ADA BAYARAN SENDIRI
+        "mahjong_naga_hijau": [40, 100, 300], 
+        "mahjong_karakter_tengah_merah": [30, 80, 200],
+        "mahjong_angin_timur": [25, 70, 150],
+        "mahjong_karakter_9": [20, 50, 100],
+        "mahjong_karakter_5": [15, 40, 80],
+        "mahjong_karakter_1": [12, 30, 60],
+        "mahjong_lingkaran_9": [10, 25, 50],
+        "mahjong_lingkaran_6": [8, 20, 40],
+        "mahjong_lingkaran_2": [7, 18, 35],
+        "mahjong_lingkaran_1": [6, 15, 30],
+        "mahjong_bambu_9": [5, 12, 25],
+        "mahjong_bambu_5": [4, 10, 20],
+        "mahjong_bambu_4": [3, 8, 15],
+        "mahjong_bambu_2": [2, 5, 10],
+        "scatter": [0, 0, 0], 
+      };
+
+      const WILD_SYMBOL = "mahjong_naga_merah";
+      const SCATTER_SYMBOL = "scatter"; 
+
+      const Slot = (function (Reel, Symbol) {
+
+        // Fungsi untuk mencari kemenangan payline (3 atau lebih simbol yang sama dari kiri ke kanan)
+        function findWinningMatch(line) {
+          let maxLength = 0;
+          let winningSymbol = "";
+          let startIndex = -1;
+
+          const isWild = (symbol) => symbol === WILD_SYMBOL;
+          const isScatter = (symbol) => symbol === SCATTER_SYMBOL;
+
+          // Cek dari reel 0, 1, dan 2 sebagai start
+          for (let i = 0; i < 3; i++) {
+            let targetSymbol = line[i];
+
+            // Wild atau Scatter tidak bisa menjadi simbol kemenangan utama dalam payline
+            if (isWild(targetSymbol) || isScatter(targetSymbol)) {
+              continue; 
+            }
+            
+            let currentLength = 0;
+            let matchStarted = false;
+
+            for (let j = i; j < line.length; j++) {
+              const currentSymbol = line[j];
+              
+              const isMatch = (currentSymbol === targetSymbol);
+              
+              if (isMatch) {
+                currentLength++;
+                matchStarted = true;
+              } else if (matchStarted) {
+                break;
+              } else {
+                break;
+              }
+            }
+
+            if (currentLength >= 3) {
+              if (currentLength > maxLength) {
+                maxLength = currentLength;
+                winningSymbol = targetSymbol;
+                startIndex = i;
+              }
+            }
+          }
+
+          if (maxLength < 3) {
+            return {
+              matchLength: 0,
+              winningSymbol: "",
+              startIndex: -1,
+            };
+          }
+
+          return {
+            matchLength: maxLength,
+            winningSymbol: winningSymbol,
+            startIndex: startIndex,
+          };
+        }
+
+
+        class Slot {
+          constructor(domElement, config = {}) {
+            Symbol.preload();
+
+            this.credit = 10000;
+            this.betPerLine = 20;
+            this.totalLines = 11;
+            this.currentBet = this.betPerLine * this.totalLines;
+            
+            this.freeSpinsRemaining = 0;
+            this.isFreeSpin = false;
+            this.isShowingMessage = false;
+
+            const initialSymbolName = "mahjong_bambu_1"; // Menggunakan simbol yang ada
+            this.currentSymbols = Array(5).fill(null).map(() => Array(3).fill(initialSymbolName));
+            this.nextSymbols = JSON.parse(JSON.stringify(this.currentSymbols));
+
+            this.container = domElement;
+
+            this.reels = Array.from(
+              this.container.getElementsByClassName("reel")
+            ).map(
+              (reelContainer, idx) =>
+                new Reel(reelContainer, idx, this.currentSymbols[idx])
+            );
+            
+            // Elemen tombol spin
+            this.spinButton = document.getElementById("spin");
+            this.spinButton.addEventListener("click", () => this.spin());
+            
+            // Elemen tombol tambah saldo
+            this.addCreditButton = document.getElementById("add-credit-button");
+            this.addCreditButton.addEventListener("click", () => this.addCredit(1000));
+            
+            // Elemen display
+            this.creditElement = document.getElementById("jp"); // Free Spin di sini
+            this.creditDisplayElement = document.getElementById("credit-display"); // Saldo di sini
+            this.totalBetDisplayElement = document.getElementById("total-bet-display"); // Total Bet di sini
+            
+            this.winOverlayElement = document.getElementById("win-overlay");
+            this.winMessageElement = document.getElementById("win-message");
+            this.okButton = document.getElementById("ok-button"); 
+            
+            this.okButton.addEventListener('click', () => this.hideWinMessage()); 
+
+            this.autoPlayCheckbox = document.getElementById("autoplay");
+
+            this.setupBetControls(); 
+            this.updateDisplay();
+            
+            console.log(`Saldo Awal: ${this.credit}`);
+            console.log(`Bet Awal: ${this.betPerLine} (Total ${this.currentBet})`);
+
+            if (config.inverted) {
+              this.container.classList.add("inverted");
+            }
+
+            this.config = config;
+          }
+          
+          addCredit(amount) {
+              this.credit += amount;
+              console.log(`Saldo bertambah ${amount}. Saldo baru: ${this.credit}`);
+              this.updateDisplay();
+              
+              alert(`🚫 STOP JUDOL BLOK btw\nSaldo baru Anda: ${this.credit.toLocaleString("id-ID")}`);
+          }
+
+          setupBetControls() {
+            const controlsContainer = document.getElementById("controls");
+            const musicControls = document.getElementById("music-controls");
+            const autoplayLabel = document.getElementById("autoplay-label");
+            
+            // Kontrol Bet dipindahkan ke #controls
+            const betDown = document.createElement("button");
+            betDown.textContent = "- Bet";
+            betDown.addEventListener("click", () => this.adjustBet(-5));
+
+            const betDisplay = document.createElement("div");
+            betDisplay.id = "bet-display-old"; // ID lama, disembunyikan di CSS
+            betDisplay.innerHTML = `Bet: <span id="bet-amount">${this.betPerLine.toLocaleString(
+                "id-ID"
+            )}</span><br>(Total: <span id="total-bet">${this.currentBet.toLocaleString(
+                "id-ID"
+            )}</span>)`;
+
+            const betUp = document.createElement("button");
+            betUp.textContent = "+ Bet";
+            betUp.addEventListener("click", () => this.adjustBet(5));
+
+            // Bersihkan #controls
+            controlsContainer.innerHTML = "";
+            controlsContainer.appendChild(musicControls);
+            controlsContainer.appendChild(autoplayLabel);
+            controlsContainer.appendChild(betDown);
+            controlsContainer.appendChild(betDisplay);
+            controlsContainer.appendChild(betUp);
+
+            this.betDownButton = betDown;
+            this.betUpButton = betUp;
+          }
+
+          adjustBet(amount) {
+            // Mengubah taruhan per baris
+            const minBet = 5;
+            const maxBet = 100;
+            const newBet = Math.max(
+              minBet,
+              Math.min(maxBet, this.betPerLine + amount)
+            );
+
+            if (newBet !== this.betPerLine) {
+              this.betPerLine = newBet;
+              this.currentBet = this.betPerLine * this.totalLines;
+              console.log(`Taruhan diubah. Bet Per Line: ${this.betPerLine}, Total Bet: ${this.currentBet}`);
+              this.updateDisplay();
+            }
+          }
+
+          updateDisplay() {
+            // Memperbarui semua tampilan di UI
+            let creditTextForJackpot = ''; // Untuk #jackpot (hanya Free Spin)
+            let creditTextForDisplay = ''; // Untuk #credit-display (Saldo)
+            
+            if (this.isFreeSpin || this.freeSpinsRemaining > 0) {
+                creditTextForJackpot = `🆓 Free Spins: ${this.freeSpinsRemaining}`;
+                document.getElementById('jackpot').style.color = '#ffcc00';
+                creditTextForDisplay = `Saldo: ${this.credit.toLocaleString("id-ID")}`; // Tetap tampilkan saldo
+            } else {
+                creditTextForJackpot = `SLOT MACHINE MAHJONG`; // Pesan default jika tidak ada FS
+                document.getElementById('jackpot').style.color = '#d5ad6d';
+                creditTextForDisplay = `Saldo: ${this.credit.toLocaleString("id-ID")}`;
+            }
+            
+            this.creditElement.textContent = creditTextForJackpot;
+            this.creditDisplayElement.textContent = creditTextForDisplay;
+            this.totalBetDisplayElement.textContent = `Total Bet: ${this.currentBet.toLocaleString("id-ID")}`;
+
+            // Mengontrol status tombol
+            const isSpinActive = this.spinButton.classList.contains("is-spinning");
+            
+            this.spinButton.disabled = isSpinActive || this.isShowingMessage || (!this.isFreeSpin && this.credit < this.currentBet);
+            
+            const disableControls = isSpinActive || this.isShowingMessage || this.isFreeSpin;
+            
+            this.betDownButton.disabled = disableControls || this.betPerLine <= 5;
+            this.betUpButton.disabled = disableControls || this.betPerLine >= 100;
+            this.autoPlayCheckbox.disabled = disableControls;
+            this.addCreditButton.disabled = disableControls;
+          }
+
+          spin() {
+            if (this.spinButton.classList.contains("is-spinning") || this.isShowingMessage) return Promise.resolve();
+            
+            const isFreeSpin = this.freeSpinsRemaining > 0;
+            this.isFreeSpin = isFreeSpin;
+
+            if (!isFreeSpin) { 
+                if (this.credit < this.currentBet) {
+                    alert(
+                        "Saldo tidak cukup! AWOKWOKWOKWOK MAKAN TUH JUDI!!!."
+                    );
+                    return Promise.resolve();
+                }
+                this.credit -= this.currentBet;
+                console.log(`Spin Biasa. Saldo terpotong: ${this.currentBet}. Saldo sisa: ${this.credit}`);
+            } else { 
+                this.freeSpinsRemaining--;
+                console.log(`Free Spin. Sisa: ${this.freeSpinsRemaining}`);
+            }
+            
+            this.updateDisplay();
+
+            this.currentSymbols = this.nextSymbols;
+
+            // Generate simbol untuk spin berikutnya
+            this.nextSymbols = Array(5).fill(null).map(() => [Symbol.random(), Symbol.random(), Symbol.random()]);
+            console.log("Simbol Hasil Spin Berikutnya:", this.nextSymbols);
+
+            this.onSpinStart(this.nextSymbols);
+
+            // Jalankan animasi spin di semua reel
+            return Promise.all(
+              this.reels.map((reel) => {
+                reel.renderSymbols(this.nextSymbols[reel.idx]);
+                return reel.spin();
+              })
+            ).then(() => this.onSpinEnd(this.nextSymbols));
+          }
+
+
+          onSpinStart(symbols) {
+            // Status awal spin
+            this.spinButton.disabled = true;
+            this.betDownButton.disabled = true;
+            this.betUpButton.disabled = true;
+            this.autoPlayCheckbox.disabled = true; 
+            this.addCreditButton.disabled = true;
+
+            this.spinButton.classList.add("is-spinning");
+
+            this.winOverlayElement.style.opacity = "0";
+            this.winOverlayElement.style.display = "none";
+            this.isShowingMessage = false;
+
+            this.config.onSpinStart?.(symbols);
+          }
+          
+          hideWinMessage() {
+              // Menyembunyikan pesan kemenangan dan melanjutkan game/autoplay
+              this.winOverlayElement.style.opacity = "0";
+              this.okButton.disabled = true; 
+              
+              document.getElementById("jackpot").classList.remove("win-flash");
+              document.querySelectorAll(".icon-win-flash").forEach((el) => {
+                  el.classList.remove("icon-win-flash");
+              });
+
+              setTimeout(() => {
+                  this.winOverlayElement.style.display = "none";
+                  this.isShowingMessage = false;
+
+                  if (this.freeSpinsRemaining > 0) {
+                      console.log("Melanjutkan Free Spin...");
+                      this.spin();
+                  } else if (this.autoPlayCheckbox.checked && this.credit >= this.currentBet) {
+                      console.log("Melanjutkan Autoplay...");
+                      window.setTimeout(() => this.spin(), 500);
+                  } else {
+                      this.isFreeSpin = false; 
+                      this.updateDisplay(); 
+                  }
+              }, 300); 
+          }
+
+
+          // --- FUNGSI UTAMA YANG DIUBAH (LOGIKA KEMENANGAN) ---
+          onSpinEnd(symbols) {
+            // Dipanggil setelah semua reel berhenti berputar
+            this.spinButton.classList.remove("is-spinning");
+            this.config.onSpinEnd?.(symbols);
+
+            document.querySelectorAll(".icon-win-flash").forEach((el) => {
+                el.classList.remove("icon-win-flash");
+            });
+
+            // --- PAYLINE MAP (11 Garis) ---
+            const paylineMap = {
+                MIDDLE: [1, 1, 1, 1, 1],
+                TOP: [0, 0, 0, 0, 0],
+                BOTTOM: [2, 2, 2, 2, 2],
+                DIAGONAL_TL_BR: [0, 1, 2, 1, 0],
+                DIAGONAL_BL_TR: [2, 1, 0, 1, 2],
+                DIAGONAL_LT_BR: [0, 0, 1, 2, 2],
+                DIAGONAL_RT_BL: [2, 2, 1, 0, 0],
+                ZIGZAG_0: [0, 1, 0, 1, 0],
+                ZIGZAG_1: [1, 0, 1, 2, 1],
+                ZIGZAG_2: [1, 2, 1, 0, 1],
+                ZIGZAG_3: [2, 1, 2, 1, 2],
+            };
+            console.log("Hasil Simbol Akhir:", symbols.map(reel => reel.join(', ')));
+
+            // --- 1. DETEKSI SCATTER (Payline Only) ---
+            let scatterCount = 0;
+            const scatterPositions = [];
+            
+            // Scatter hanya dihitung jika 3+ muncul di salah satu payline
+            for (const lineName in paylineMap) {
+                const rowIndices = paylineMap[lineName];
+                const line = rowIndices.map((rowIdx, reelIdx) => symbols[reelIdx][rowIdx]);
+                
+                let currentScatterCount = 0;
+                let currentScatterPositions = [];
+                for (let i = 0; i < line.length; i++) {
+                    if (line[i] === SCATTER_SYMBOL) {
+                        currentScatterCount++;
+                        currentScatterPositions.push({ reel: i, row: rowIndices[i] });
+                    }
+                }
+                
+                if (currentScatterCount >= 3) {
+                    scatterCount = currentScatterCount; 
+                    // Simpan posisi scatter yang menang
+                    currentScatterPositions.forEach(p => {
+                         if (!scatterPositions.some(sp => sp.reel === p.reel && sp.row === p.row)) {
+                            scatterPositions.push(p);
+                         }
+                    });
+                    
+                    if (scatterCount >= 3) break; // Cukup mendeteksi 3+ di satu payline
+                }
+            }
+            
+            let freeSpinAwarded = 0;
+            let finalMessage = '';
+
+            if (scatterCount >= 3) {
+                if (scatterCount === 5) {
+                    freeSpinAwarded = 30;
+                    finalMessage = "GRAND BONUS! 30 FREE SPINS!";
+                } else if (scatterCount === 4) {
+                    freeSpinAwarded = 20;
+                    finalMessage = "MAJOR BONUS! 20 FREE SPINS!";
+                } else {
+                    freeSpinAwarded = 10;
+                    finalMessage = "BONUS! 10 FREE SPINS!";
+                }
+
+                this.freeSpinsRemaining += freeSpinAwarded;
+                this.isFreeSpin = true; 
+                console.log(`SCATTER WIN! Diberikan ${freeSpinAwarded} Free Spins. Total sisa: ${this.freeSpinsRemaining}`);
+                
+                // Tandai ikon scatter yang menang
+                scatterPositions.forEach(({ reel, row }) => {
+                    const reelContainer = this.reels[reel].reelContainer;
+                    // Logika untuk menemukan indeks elemen Gambar yang sesuai dengan baris 0, 1, atau 2
+                    const iconIndex = reelContainer.querySelector(".icons").children.length - (3 - row); 
+                    const winningIcon = reelContainer.querySelector(".icons").children[iconIndex];
+                    if (winningIcon) {
+                        winningIcon.classList.add("icon-win-flash");
+                    }
+                });
+            }
+            
+            // --- 2. DETEKSI KEMENANGAN GARIS (PAYLINE WIN) & WILD MULTIPLIER ---
+            
+            const winPositions = [];
+            let isWinner = false;
+            let totalWinAmount = 0;
+            let topMatchLength = 0;
+            let topWinningSymbolName = "";
+            
+            for (const lineName in paylineMap) {
+                const rowIndices = paylineMap[lineName];
+                const line = rowIndices.map((rowIdx, reelIdx) => symbols[reelIdx][rowIdx]);
+                const matchResult = findWinningMatch(line);
+                const matchLength = matchResult.matchLength;
+                const winningSymbol = matchResult.winningSymbol;
+
+                if (matchLength >= 3) {
+                    isWinner = true;
+                    const symbolPaytable = PAYTABLE[winningSymbol] || [0, 0, 0];
+                    const multiplierBase = symbolPaytable[matchLength - 3];
+                    
+                    let wildMultiplier = 1;
+                    
+                    // --- LOGIKA MULTIPLIER BARU: Cek di seluruh 5 gulungan pada payline ---
+                    for (let i = 0; i < 5; i++) {
+                        const reelIndex = i;
+                        const rowIndex = rowIndices[reelIndex];
+                        
+                        // Jika simbol pada payline adalah WILD (Naga Merah), gandakan (x2)!
+                        if (symbols[reelIndex][rowIndex] === WILD_SYMBOL) {
+                             wildMultiplier *= 2; 
+                        }
+                    }
+                    
+                    let lineWin = multiplierBase * this.betPerLine * wildMultiplier;
+                    totalWinAmount += lineWin;
+                    
+                    console.log(`WIN di payline ${lineName}: ${matchLength}x ${winningSymbol} (Base: ${multiplierBase})`);
+                    console.log(`Wild Multiplier: x${wildMultiplier}. Kemenangan Garis: ${lineWin}`);
+                    
+                    // Simpan posisi kemenangan teratas untuk kedipan
+                    if (matchLength >= topMatchLength) {
+                        if (matchLength > topMatchLength) winPositions.length = 0; 
+                        
+                        topMatchLength = matchLength;
+                        topWinningSymbolName = winningSymbol;
+                        
+                        // 1. Tambahkan simbol yang membentuk payline (hanya sampai matchLength)
+                        for (let i = 0; i < matchLength; i++) {
+                             const reelIndex = matchResult.startIndex + i;
+                             const rowIndex = rowIndices[reelIndex];
+                             if (!winPositions.some(p => p.reel === reelIndex && p.row === rowIndex)) {
+                                 winPositions.push({ reel: reelIndex, row: rowIndex });
+                             }
+                        }
+                        
+                        // 2. Tambahkan posisi Wild Multiplier (Naga Merah) di seluruh payline (5 gulungan)
+                        for (let i = 0; i < 5; i++) {
+                             const reelIndex = i;
+                             const rowIndex = rowIndices[reelIndex];
+                             if (symbols[reelIndex][rowIndex] === WILD_SYMBOL) {
+                                  if (!winPositions.some(p => p.reel === reelIndex && p.row === rowIndex)) {
+                                     winPositions.push({ reel: reelIndex, row: rowIndex });
+                                  }
+                             }
+                        }
+                    }
+                }
+            }
+            
+            // --- 3. PEMBARUAN TAMPILAN DAN PENANGANAN PESAN ---
+            
+            if (isWinner) {
+                this.credit += totalWinAmount;
+                console.log(`Total Kemenangan Spin: ${totalWinAmount}. Saldo baru: ${this.credit}`);
+                this.updateDisplay();
+
+                const cleanSymbolName = topWinningSymbolName
+                    .toUpperCase()
+                    .replace("MAHJONG_", "")
+                    .replace(/_/g, " ");
+
+                if (topMatchLength === 5) {
+                    const winMessagePart = scatterCount >= 3 ? "" : `5 ${cleanSymbolName} Line!`;
+                    finalMessage = `MEGA WIN! ${winMessagePart} 💰 TOTAL WIN: ${totalWinAmount.toLocaleString(
+                        "id-ID"
+                    )}`;
+                    document.getElementById("jackpot").classList.add("win-flash");
+                } else if (totalWinAmount > this.currentBet * 5) {
+                    const winMessagePart = scatterCount >= 3 ? "" : `${topMatchLength} ${cleanSymbolName} Line!`;
+                    finalMessage = `BIG WIN! ${winMessagePart} TOTAL WIN: ${totalWinAmount.toLocaleString(
+                        "id-ID"
+                    )}`;
+                } else if (!finalMessage) {
+                    finalMessage = `WIN! ${topMatchLength} ${cleanSymbolName} Line! TOTAL WIN: ${totalWinAmount.toLocaleString(
+                        "id-ID"
+                    )}`;
+                }
+                
+                // Tandai ikon payline dan wild yang menang
+                winPositions.forEach(({ reel, row }) => {
+                    const reelContainer = this.reels[reel].reelContainer;
+                    const iconIndex = reelContainer.querySelector(".icons").children.length - (3 - row);
+                    const winningIcon = reelContainer.querySelector(".icons").children[iconIndex];
+                    if (winningIcon) {
+                        winningIcon.classList.add("icon-win-flash");
+                    }
+                });
+
+            } 
+            
+            if (scatterCount >= 3) {
+                 // Free spin win juga mengedipkan jackpot
+                 document.getElementById("jackpot").classList.add("win-flash");
+            } else if (isWinner && !finalMessage) {
+                 // Jika hanya ada kemenangan kecil yang tidak terdeteksi oleh logika di atas
+                 finalMessage = `WIN! TOTAL WIN: ${totalWinAmount.toLocaleString("id-ID")}`;
+            }
+            
+            if (finalMessage) {
+                // Tampilkan pesan kemenangan/bonus
+                this.isShowingMessage = true; 
+                this.winMessageElement.textContent = finalMessage;
+                this.winOverlayElement.style.display = "block";
+                this.okButton.disabled = false; 
+                
+                setTimeout(() => {
+                    this.winOverlayElement.style.opacity = "1";
+                }, 10);
+                
+                this.spinButton.disabled = true;
+
+            } else {
+                // Tidak ada kemenangan, langsung lanjutkan Free Spin/Autoplay jika ada
+                this.updateDisplay(); 
+                
+                if (this.freeSpinsRemaining > 0) {
+                     window.setTimeout(() => this.spin(), 500);
+                } else if (this.autoPlayCheckbox.checked && this.credit >= this.currentBet) {
+                    window.setTimeout(() => this.spin(), 500);
+                } else {
+                    this.isFreeSpin = false;
+                    this.updateDisplay();
+                }
+            }
+          }
+          // --- AKHIR FUNGSI onSpinEnd YANG DIUBAH ---
+        }
+        return Slot;
+      })(Reel, Symbol);
+
+
+      // ** 4. Inisialisasi dan Kontrol Musik **
+      document.addEventListener("DOMContentLoaded", () => {
+        const config = {
+          inverted: false,
+          onSpinStart: (symbols) => {
+              // console.log("Spin dimulai...");
+          },
+          onSpinEnd: (symbols) => {
+              // console.log("Spin berakhir.");
+          },
+        };
+
+        const slot = new Slot(document.getElementById("slot"), config);
+
+        const bgMusic = document.getElementById("background-music");
+        const muteButton = document.getElementById("mute-button");
+
+        let isMuted = true;
+
+        bgMusic.volume = 0.5;
+        bgMusic.muted = true;
+        
+        // Coba putar musik. Autoplay mungkin diblokir.
+        bgMusic.play().catch((error) => {
+          console.log("Autoplay musik diblokir. Pengguna harus berinteraksi.");
+          muteButton.textContent = "▶️ Play";
+        });
+
+        muteButton.addEventListener("click", () => {
+          isMuted = !isMuted;
+          bgMusic.muted = isMuted;
+
+          if (isMuted) {
+            muteButton.textContent = "🔇 Mute";
+            console.log("Musik dimatikan.");
+          } else {
+            muteButton.textContent = "🔊 Unmute";
+            bgMusic.play().catch((error) => {
+              console.error(
+                "Gagal memutar musik setelah interaksi:",
+                error
+              );
+            });
+            console.log("Musik diputar.");
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
